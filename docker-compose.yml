@@ -1,0 +1,23 @@
+services:
+  api:
+    build: .
+    ports: ["5000:5000"]
+    environment:
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/file_sharing_api
+      JWT_SECRET: change_this_to_a_long_random_secret
+      MAX_FILE_SIZE_MB: 10
+      USER_STORAGE_QUOTA_MB: 100
+      UPLOAD_DIR: uploads
+      PUBLIC_BASE_URL: http://localhost:5000
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on: [mongo]
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+volumes:
+  mongo_data:
+  uploads_data:

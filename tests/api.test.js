@@ -1,0 +1,11 @@
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import request from 'supertest';
+import app from '../src/app.js';
+let mongo;
+beforeAll(async () => { process.env.JWT_SECRET = 'test_secret_key_at_least_32_chars_long'; mongo = await MongoMemoryServer.create(); await mongoose.connect(mongo.getUri()); });
+afterAll(async () => { await mongoose.disconnect(); await mongo.stop(); });
+afterEach(async () => { for (const c of Object.values(mongoose.connection.collections)) await c.deleteMany({}); });
+test('health endpoint responds', async () => { const r = await request(app).get('/health'); expect(r.status).toBe(200); expect(r.body.status).toBe('ok'); });
+test('register and login user', async () => { const payload = { name: 'Test User', email: 'test@example.com', password: 'password123' }; const reg = await request(app).post('/api/auth/register').send(payload); expect(reg.status).toBe(201); expect(reg.body.token).toBeTruthy(); const login = await request(app).post('/api/auth/login').send({ email: payload.email, password: payload.password }); expect(login.status).toBe(200); expect(login.body.token).toBeTruthy(); });
+test('rejects unauthenticated file listing', async () => { const r = await request(app).get('/api/files'); expect(r.status).toBe(401); });

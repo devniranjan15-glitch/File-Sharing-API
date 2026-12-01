@@ -1,0 +1,89 @@
+openapi: 3.0.3
+info:
+  title: File Sharing API
+  version: 1.0.0
+  description: JWT-protected file upload, download, quota and expiring share links API.
+servers:
+  - url: http://localhost:5000
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200': { description: API is running }
+  /api/auth/register:
+    post:
+      summary: Register a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name,email,password], properties: { name: {type: string}, email: {type: string,format: email}, password: {type: string,minLength: 8} } }
+      responses: {'201': {description: Registered}, '400': {description: Invalid input}}
+  /api/auth/login:
+    post:
+      summary: Login and receive JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email,password], properties: { email: {type: string}, password: {type: string} } }
+      responses: {'200': {description: Authenticated}, '401': {description: Invalid credentials}}
+  /api/auth/me:
+    get:
+      security: [{bearerAuth: []}]
+      summary: Current user profile
+      responses: {'200': {description: Profile}}
+  /api/files/upload:
+    post:
+      security: [{bearerAuth: []}]
+      summary: Upload one file (multipart field file)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { file: {type: string,format: binary} } }
+      responses: {'201': {description: Uploaded}, '413': {description: Quota exceeded}}
+  /api/files:
+    get:
+      security: [{bearerAuth: []}]
+      summary: List my files
+      responses: {'200': {description: File list}}
+  /api/files/{id}/download:
+    get:
+      security: [{bearerAuth: []}]
+      summary: Stream a file download
+      parameters: [{in: path,name: id,required: true,schema: {type: string}}]
+      responses: {'200': {description: File stream}}
+  /api/files/{id}:
+    delete:
+      security: [{bearerAuth: []}]
+      summary: Delete my file
+      parameters: [{in: path,name: id,required: true,schema: {type: string}}]
+      responses: {'200': {description: Deleted}}
+  /api/files/usage:
+    get:
+      security: [{bearerAuth: []}]
+      summary: Get storage usage
+      responses: {'200': {description: Usage}}
+  /api/shares:
+    post:
+      security: [{bearerAuth: []}]
+      summary: Create expiring share link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [fileId], properties: { fileId: {type: string}, expiresInMinutes: {type: integer,default: 60}, password: {type: string} } }
+      responses: {'201': {description: Link created}}
+  /api/shares/{token}:
+    get:
+      summary: Download using share token
+      parameters: [{in: path,name: token,required: true,schema: {type: string}}]
+      responses: {'200': {description: Shared file}, '404': {description: Expired or invalid}}
